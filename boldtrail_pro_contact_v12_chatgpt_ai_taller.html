@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>BoldTrailPRO — CRM Contact (Immersive AI + Multi-Tool Composer)</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --surface:#ffffff; --border:#e7e8ee; --text:#111827; --muted:#6b7280;
+    --primary:#5b7cfa; --success:#10b981; --danger:#ef4444; --radius:12px;
+    --shadow:0 6px 18px rgba(17,24,39,.05); --ring:0 0 0 3px rgba(91,124,250,.25);
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,system-ui,"Helvetica Neue",Arial;
+    --rail-min:320px; --center-min:520px; --gutter:16px; --wrap-max:1680px;
+  }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font)}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .between{justify-content:space-between}
+
+  /* Top app bar */
+  .top{position:sticky;top:0;z-index:40;background:linear-gradient(180deg,#fafbff 0,#fff 100%);border-bottom:1px solid var(--border)}
+  .top .inner{max-width:var(--wrap-max);margin:0 auto;padding:10px 18px;display:flex;gap:12px;align-items:center}
+  .logo{display:flex;gap:10px;align-items:center;font-weight:800}
+  .logo-badge{background:#6d28d9;color:#fff;padding:8px 10px;border-radius:10px;font-size:12px}
+  .search{flex:1;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 12px}
+  .search input{border:0;outline:0;width:100%;font:inherit}
+  .btn{background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 12px;cursor:pointer;font:inherit}
+  .btn.small{padding:6px 10px;font-size:12px}
+  .btn.primary{background:var(--primary);color:#fff;border-color:transparent}
+  .btn:focus{outline:0;box-shadow:var(--ring)}
+
+  /* Layout grid */
+  .wrap{max-width:var(--wrap-max);margin:16px auto;padding:0 18px}
+  .grid{display:grid;grid-template-columns:minmax(var(--rail-min),0.95fr) minmax(var(--center-min),1.8fr) minmax(var(--rail-min),0.95fr);gap:var(--gutter)}
+  @media (max-width:1200px){
+    .grid{grid-template-columns:minmax(var(--rail-min),1fr) minmax(540px,1.4fr)}
+    #right-rail{grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(320px,1fr)); gap:var(--gutter);}
+    #right-rail .box{min-height:0}
+  }
+  @media (max-width:820px){ .grid{grid-template-columns:1fr} #right-rail{display:block} }
+
+  /* Cards / Boxes */
+  .card,.box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card + .card{margin-top:12px}
+  .card-head{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+  .card-title{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#4b5563;font-weight:800}
+  .card-body{padding:14px}
+  .muted{color:var(--muted)} .small{font-size:12px}
+  .divider{height:1px;background:var(--border);margin:12px 0}
+  .kv{display:grid;grid-template-columns:130px 1fr;column-gap:10px;row-gap:8px;font-size:13px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 8px;border-radius:999px;border:1px solid var(--border);background:#f7f8ff;color:#4338ca}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 8px;border-radius:999px;border:1px solid var(--border);background:#f8fafc}
+  .badge.ok{color:var(--success);background:#ecfdf5;border-color:#a7f3d0}
+  .avatar{width:48px;height:48px;border-radius:50%;background:#e5e7eb}
+
+  /* Stats row */
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .stat{border:1px solid var(--border);background:#fff;border-radius:12px;padding:10px 12px;min-width:120px;flex:1}
+  .stat .k{font-weight:800;font-size:20px}
+
+  /* ACTION BAR */
+  .actionbar{position:sticky; top:64px; z-index:20;background:rgba(246,247,251,.85); border:1px solid var(--border);
+    border-radius:12px;padding:12px;margin-bottom:12px;transition:all .18s ease; backdrop-filter:saturate(1.1) blur(3px);}
+  .actionbar .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .action{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);
+    padding:9px 12px;border-radius:10px;cursor:pointer;transition:transform .06s ease,background .18s ease}
+  .action:hover{background:#fcfcff} .action:active{transform:translateY(1px)}
+  .action.is-active{background:#374151;color:#fff;border-color:transparent}
+  .actionbar.condensed{padding:8px;border-radius:10px;box-shadow:0 4px 14px rgba(17,24,39,.08)}
+  .actionbar.condensed .action{padding:6px 10px} .actionbar.condensed .action .label{display:none} .actionbar.condensed .action{gap:6px}
+
+  /* COMPOSER PANEL (shared styles) */
+  .composer{border:1px solid var(--border); background:#fff; border-radius:12px; box-shadow:var(--shadow); margin-bottom:12px;
+    overflow: hidden; transition: max-height .28s ease, opacity .18s ease, transform .18s ease;}
+  .composer.closed{max-height:0;opacity:0;transform:translateY(-6px);pointer-events:none}
+  .composer.open{max-height:1600px;opacity:1;transform:translateY(0)}
+
+  .field{display:flex; flex-direction:column; gap:6px; margin-bottom:10px}
+  .field label{font-size:12px; color:var(--muted)}
+  .input, textarea, select{border:1px solid var(--border); border-radius:10px; padding:8px 10px; font:inherit; background:#fff}
+  textarea{min-height:110px; resize:vertical}
+  .grid-2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .actions-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px}
+  .counter{font-size:12px; color:var(--muted); margin-left:auto}
+
+  /* Collapsible */
+  .box + .box{margin-top:12px}
+  .box header{padding:12px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;border-bottom:1px solid var(--border)}
+  .box h3{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#4b5563;font-weight:800;flex:1}
+  .box header:hover{background:#fafafe}
+  .caret{width:10px;height:10px;transition:transform .2s ease}
+  .box[aria-expanded="true"] .caret{transform:rotate(90deg)}
+  .box-content{overflow:hidden;height:0;transition:height .26s ease;will-change:height;border-top:1px solid var(--border)}
+
+  /* Timeline */
+  .timeline{display:flex;flex-direction:column;gap:12px;padding:14px}
+  .t-row{display:grid;grid-template-columns:40px 1fr;gap:10px}
+  .t-time{font-size:12px;color:#6b7280;text-align:right}
+  .t-rail{position:relative;border-left:4px solid #e2e8f0;border-radius:8px;padding-left:10px}
+  .t-dot{position:absolute;left:-8px;top:10px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid #a78bfa}
+  .t-card{border:1px solid var(--border);background:#fff;border-radius:12px;padding:12px}
+  .meta{font-size:12px;color:#6b7280}
+
+  /* Right rail grip */
+  #right-rail .box{position:relative}
+  .grip{width:28px;height:28px;border:1px solid var(--border);border-radius:8px;background:#fff;display:grid;place-items:center;cursor:grab;flex:0 0 auto}
+  .grip:active{cursor:grabbing}
+  .grip svg{width:14px;height:14px;opacity:.6}
+  .dragging{opacity:.85;transform:scale(.998)}
+  .placeholder{border:2px dashed #c7c9d4; border-radius:12px; height:64px; margin:12px 0;background:repeating-linear-gradient(45deg,#fafbff,#fafbff 10px,#f3f4f9 10px,#f3f4f9 20px)}
+
+  /* -------------------- Immersive AI Assistant styles -------------------- */
+  .ai-header{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--border)}
+  .ai-title{font-weight:700}
+  .ai-context{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+  .ctx{font-size:12px;border:1px solid #e5e7eb;border-radius:999px;background:#fff;padding:4px 8px;cursor:pointer}
+  .ctx:hover{background:#f3f4f6}
+
+  .ai-pane{display:flex;flex-direction:column;height:560px;border-top:1px solid var(--border);background:#f7f7f8}
+  .ai-thread{flex:1;overflow:auto;padding:16px}
+  .ai-msg{display:flex;margin-bottom:14px;opacity:1;transform:none;transition:opacity .18s ease, transform .18s ease}
+  .ai-msg.ai-new{opacity:0;transform:translateY(6px)}
+  .ai-msg.ai-new.in{opacity:1;transform:translateY(0)}
+  .ai-msg.bot{justify-content:flex-start}
+  .ai-msg.user{justify-content:flex-end}
+  .bubble{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px;max-width:78%;line-height:1.5;font-size:15px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .ai-msg.bot .bubble{background:#fdfdfd}
+  .ai-msg.user .bubble{background:#eef2ff;border-color:#dde3ff}
+
+  .ai-footer{position:relative;background:#fff;border-top:1px solid #e5e7eb;padding:10px}
+  .ai-inputbar{display:flex;align-items:flex-end;gap:8px}
+  .ai-inputbar textarea{flex:1;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;resize:none;min-height:44px;max-height:140px;overflow:auto;background:#f7f7f8}
+  .ai-inputbar textarea:focus{outline:none;background:#fff;box-shadow:0 0 0 2px rgba(91,124,250,.25)}
+  .send-btn{flex-shrink:0;border:none;background:var(--primary);color:#fff;padding:10px;border-radius:10px;cursor:pointer}
+  .send-btn:disabled{opacity:.6;cursor:not-allowed}
+  .ai-suggest{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .ai-suggest .btn.small{border-radius:16px;background:#fff;border:1px solid #e5e7eb}
+  .ai-typing{display:inline-flex;gap:4px;align-items:center;padding:6px 8px;border:1px dashed #e5e7eb;border-radius:10px;background:#fff;margin-top:4px}
+  .ai-dot{width:6px;height:6px;border-radius:50%;background:#9aa0a6;animation:ai-blink 1.2s infinite ease-in-out}
+  .ai-dot:nth-child(2){animation-delay:.2s} .ai-dot:nth-child(3){animation-delay:.4s}
+  @keyframes ai-blink{0%,80%,100%{opacity:.2;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
+
+  .inline-actions{display:flex;gap:8px;margin-top:8px}
+  .inline-actions .btn.small{border-radius:16px}
+
+  /* Toast */
+  .toast{position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#111827; color:#fff; padding:10px 14px; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.2); z-index:60; opacity:0; pointer-events:none; transition:opacity .2s ease}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- Top App Bar -->
+<div class="top">
+  <div class="inner">
+    <div class="logo">
+      <span class="logo-badge">BoldTrail<span style="opacity:.85">PRO</span></span>
+      <span class="small muted">Contacts</span>
+    </div>
+    <div class="search" role="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 21l-4.2-4.2M10.8 18a7.2 7.2 0 1 1 0-14.4 7.2 7.2 0 0 1 0 14.4z" stroke="#9aa0a6" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="search" placeholder="Try Searching by 'Transaction Number'" aria-label="Search"/>
+    </div>
+    <button class="btn primary">Add Contact</button>
+    <button class="btn">Marketplace</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="grid">
+
+    <!-- LEFT COLUMN -->
+    <aside>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Contact</div>
+          <span class="badge ok">Validated</span>
+        </div>
+        <div class="card-body">
+          <div class="row between">
+            <div class="row">
+              <span class="avatar"></span>
+              <div>
+                <div style="font-weight:800">George Mountis</div>
+                <div class="small muted">Client</div>
+              </div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="kv">
+            <div class="muted">Phone</div><div>(646) 315‑3806</div>
+            <div class="muted">Email</div><div>georgemountis@gmail.com</div>
+            <div class="muted">Address</div><div>1321 Scotts Creek Cir, Mt Pleasant, SC 29644</div>
+          </div>
+          <div class="divider"></div>
+          <div class="chips"><span class="chip selected">Buyer</span><span class="chip">Seller</span><span class="chip">Mount Pleasant</span><span class="chip">$1.2M–$2.5M</span></div>
+        </div>
+      </div>
+
+      <!-- Web Activity (LEFT) -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Web Activity</div>
+        </div>
+        <div class="card-body">
+          <div class="kv">
+            <div class="muted">Search Criteria</div><div>4+ beds • 3+ baths • $1.2M–$2.5M</div>
+            <div class="muted">Average Price</div><div>$1,357,659</div>
+            <div class="muted">Last Visit</div><div>08/04/2025 (7 days ago)</div>
+            <div class="muted">Registered</div><div>08/11/2023 (2 years ago)</div>
+            <div class="muted">Source</div><div>Direct Website</div>
+            <div class="muted">System Source</div><div>Office Website</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER COLUMN -->
+    <main>
+      <div class="stats">
+        <div class="stat"><div class="small muted">Viewed</div><div class="k">46</div></div>
+        <div class="stat"><div class="small muted">Favorited</div><div class="k">6</div></div>
+        <div class="stat"><div class="small muted">Conversations</div><div class="k">11</div></div>
+      </div>
+
+      <!-- ACTION BAR -->
+      <div id="actionbar" class="actionbar" aria-label="Quick actions">
+        <div class="row">
+          <button class="action is-active" data-action="ai" title="AI Assistant (I)" aria-label="AI Assistant">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
+              <circle cx="12" cy="12" r="9" stroke="#6b7280" stroke-width="2"/>
+              <path d="M8 12h8M12 8v8" stroke="#6b7280" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span class="label">AI Assistant</span>
+          </button>
+
+          <button class="action" data-action="note" title="Create Note (N)" aria-label="Create Note">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M5 12h14M12 5v14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span class="label">Create Note</span>
+          </button>
+          <button class="action" data-action="email" title="Send Email (E)" aria-label="Send Email">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M4 8l8 5 8-5" stroke="#6b7280" stroke-width="2" stroke-linecap="round"/><rect x="4" y="6" width="16" height="12" rx="2" stroke="#6b7280" stroke-width="2" fill="none"/></svg>
+            <span class="label">Send Email</span>
+          </button>
+          <button class="action" data-action="text" title="Text (T)" aria-label="Text">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M21 8v8a3 3 0 0 1-3 3H9l-6 3V5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3Z" stroke="#6b7280" stroke-width="2" fill="none"/></svg>
+            <span class="label">Text</span>
+          </button>
+          <button class="action" data-action="call" title="Log Call (C)" aria-label="Log Call">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M22 16.92v2a3 3 0 0 1-3.22 3 19.86 19.86 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.86 19.86 0 0 1 1.92 5.22 3 3 0 0 1 4.86 2h2a2 2 0 0 1 2 1.72c.12.86.31 1.7.57 2.5a2 2 0 0 1-.45 2.11L7.09 9.91a16 16 0 0 0 6 6l1.58-1.88a2 2 0 0 1 2.11-.45c.8.26 1.64.45 2.5.57A2 2 0 0 1 22 16.92Z" stroke="#6b7280" stroke-width="2"/></svg>
+            <span class="label">Call George</span>
+          </button>
+          <button class="action" data-action="task" title="Add Task (A)" aria-label="Add Task">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M9 11l3 3L22 4" stroke="#6b7280" stroke-width="2" stroke-linecap="round"/><rect x="3" y="3" width="18" height="18" rx="2" stroke="#6b7280" stroke-width="2" fill="none"/></svg>
+            <span class="label">Add Task</span>
+          </button>
+          <button class="action" data-action="appt" title="Schedule Appt (S)" aria-label="Schedule Appointment">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none"><rect x="3" y="4" width="18" height="18" rx="2" stroke="#6b7280" stroke-width="2"/><path d="M16 2v4M8 2v4M3 10h18" stroke="#6b7280" stroke-width="2" stroke-linecap="round"/></svg>
+            <span class="label">Schedule Appt</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- COMPOSER: ALL FORMS (AI + tools) -->
+      <section id="composer" class="composer open" aria-live="polite">
+        <header class="ai-header">
+          <div class="ai-title" id="composerTitle">AI Assistant</div>
+          <div class="muted small" id="composerHint">Shortcut: I</div>
+          <div class="ai-context" id="aiContext"></div>
+          <div class="row" style="margin-left:auto">
+            <button class="btn small" id="resetComposer">Reset</button>
+            <button class="btn small" id="closeComposer">Close</button>
+          </div>
+        </header>
+
+        <!-- AI FORM -->
+        <form data-kind="ai" class="form">
+          <div class="ai-pane">
+            <div id="aiThread" class="ai-thread" aria-live="polite" aria-label="AI conversation"></div>
+            <div class="ai-footer">
+              <div class="ai-inputbar">
+                <textarea id="aiInput" placeholder="Ask about this contact, draft an email, or summarize today’s activity…" aria-label="Chat input"></textarea>
+                <button class="send-btn" id="aiSend" type="button" title="Send (Enter)">Send</button>
+              </div>
+              <div class="ai-suggest" id="aiSuggest">
+                <button class="btn small" type="button" data-suggest="Summarize George’s recent web activity and suggest next best action.">Summarize activity</button>
+                <button class="btn small" type="button" data-suggest="Draft a warm check‑in email about loan pre‑approval and Mount Pleasant inventory.">Draft email</button>
+                <button class="btn small" type="button" data-suggest="Create a call script to confirm timing (9 months) and price comfort in $1.2M–$2.5M.">Call script</button>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <!-- NOTE -->
+        <form data-kind="note" class="form" hidden>
+          <div class="field"><label for="noteText">Note</label><textarea id="noteText" placeholder="Type a quick note…"></textarea></div>
+          <div class="grid-2">
+            <div class="field"><label for="noteTags">Tags</label><input id="noteTags" class="input" placeholder="#followup #vip"/></div>
+            <div class="field"><label for="noteVisibility">Visibility</label><select id="noteVisibility"><option>Private</option><option>Team</option><option>Public</option></select></div>
+          </div>
+          <div class="actions-row"><button type="submit" class="btn primary">Save Note</button><button type="button" class="btn">Attach File</button></div>
+        </form>
+
+        <!-- EMAIL -->
+        <form data-kind="email" class="form" hidden>
+          <div class="grid-2">
+            <div class="field"><label for="emailTo">To</label><input id="emailTo" class="input" value="georgemountis@gmail.com"/></div>
+            <div class="field"><label for="emailCc">CC</label><input id="emailCc" class="input"/></div>
+          </div>
+          <div class="field"><label for="emailSubject">Subject</label><input id="emailSubject" class="input" placeholder="Subject"/></div>
+          <div class="field"><label for="emailBody">Message</label><textarea id="emailBody" placeholder="Write your email…"></textarea></div>
+          <div class="actions-row"><button type="submit" class="btn primary">Send Email</button><button type="button" class="btn">Templates</button><button type="button" class="btn">Attach</button></div>
+        </form>
+
+        <!-- TEXT -->
+        <form data-kind="text" class="form" hidden>
+          <div class="field"><label for="smsTo">To</label><input id="smsTo" class="input" value="(646) 315‑3806"/></div>
+          <div class="field"><label for="smsBody">Message</label><textarea id="smsBody" maxlength="480" placeholder="Your SMS (max ~3 segments)…"></textarea><div class="counter"><span id="smsCount">0</span>/480</div></div>
+          <div class="actions-row"><button type="submit" class="btn primary">Send Text</button><button type="button" class="btn">Templates</button></div>
+        </form>
+
+        <!-- CALL LOG -->
+        <form data-kind="call" class="form" hidden>
+          <div class="grid-2">
+            <div class="field"><label for="callOutcome">Outcome</label><select id="callOutcome"><option>Reached</option><option>No Answer</option><option>Voicemail</option><option>Wrong Number</option></select></div>
+            <div class="field"><label for="callDuration">Duration (min)</label><input id="callDuration" type="number" min="0" class="input" value="0"/></div>
+          </div>
+          <div class="field"><label for="callNotes">Notes</label><textarea id="callNotes" placeholder="What happened?"></textarea></div>
+          <div class="actions-row"><button type="submit" class="btn primary">Save Log</button></div>
+        </form>
+
+        <!-- TASK -->
+        <form data-kind="task" class="form" hidden>
+          <div class="field"><label for="taskTitle">Title</label><input id="taskTitle" class="input" placeholder="Follow up with George"/></div>
+          <div class="grid-2">
+            <div class="field"><label for="taskDue">Due</label><input id="taskDue" type="date" class="input"/></div>
+            <div class="field"><label for="taskAssign">Assign To</label><input id="taskAssign" class="input" value="Suzie Savage"/></div>
+          </div>
+          <div class="actions-row"><button type="submit" class="btn primary">Add Task</button><label class="small muted"><input type="checkbox" id="taskNotify"/> Notify assignee</label></div>
+        </form>
+
+        <!-- APPOINTMENT -->
+        <form data-kind="appt" class="form" hidden>
+          <div class="field"><label for="apptTitle">Title</label><input id="apptTitle" class="input" placeholder="Buyer Appointment"/></div>
+          <div class="grid-2">
+            <div class="field"><label for="apptDate">Date</label><input id="apptDate" type="datetime-local" class="input"/></div>
+            <div class="field"><label for="apptDuration">Duration (min)</label><input id="apptDuration" type="number" min="0" class="input" value="30"/></div>
+          </div>
+          <div class="field"><label for="apptLocation">Location</label><input id="apptLocation" class="input" placeholder="1321 Scotts Creek Cir…"/></div>
+          <div class="field"><label for="apptGuests">Guests</label><input id="apptGuests" class="input" value="George Mountis"/></div>
+          <div class="actions-row"><button type="submit" class="btn primary">Schedule</button></div>
+        </form>
+
+      </section>
+
+      <!-- Activity stream -->
+      <section class="box" data-key="activity" aria-expanded="true">
+        <header tabindex="0" role="button" aria-controls="bx-activity">
+          <h3>Activity</h3>
+          <svg class="caret" viewBox="0 0 24 24"><path d="M8 5l8 7-8 7" fill="none" stroke="#6b7280" stroke-width="2"/></svg>
+        </header>
+        <div id="bx-activity" class="box-content" role="region" aria-label="Activity">
+          <div class="timeline">
+            <div class="t-row">
+              <div class="t-time">Aug<br/>11,<br/>2025<br/>02:20<br/>PM</div>
+              <div class="t-rail"><span class="t-dot" style="border-color:#34d399"></span>
+                <div class="t-card"><div style="font-weight:800">Appointment Met</div><div class="meta">Subject: Buyer Appointment with Suzie Savage (in person)</div></div>
+              </div>
+            </div>
+            <div class="t-row">
+              <div class="t-time">Aug<br/>09,<br/>2025<br/>09:04<br/>AM</div>
+              <div class="t-rail"><span class="t-dot" style="border-color:#60a5fa"></span>
+                <div class="t-card"><div style="font-weight:800">Sent Email</div><div class="meta">Subject: 239 W 52nd Street — Just Listed</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- RIGHT RAIL -->
+    <aside id="right-rail" aria-label="Right side panels">
+      <!-- Tasks -->
+      <section class="box" data-key="tasks" aria-expanded="true">
+        <header tabindex="0" role="button" aria-controls="bx-tasks">
+          <button class="grip" aria-label="Drag to reorder">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M7 6h10M7 12h10M7 18h10" stroke="#6b7280" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <h3>Tasks</h3>
+          <svg class="caret" viewBox="0 0 24 24"><path d="M8 5l8 7-8 7" fill="none" stroke="#6b7280" stroke-width="2"/></svg>
+        </header>
+        <div id="bx-tasks" class="box-content">
+          <div class="card-body">
+            <label class="row small"><input type="checkbox"/> Call George about loan pre‑approval</label>
+            <label class="row small"><input type="checkbox" checked/> Send comps for 29464</label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Search Alerts -->
+      <section class="box" data-key="alerts" aria-expanded="true">
+        <header tabindex="0" role="button" aria-controls="bx-alerts">
+          <button class="grip" aria-label="Drag to reorder">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M7 6h10M7 12h10M7 18h10" stroke="#6b7280" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <h3>Search Alerts</h3>
+          <svg class="caret" viewBox="0 0 24 24"><path d="M8 5l8 7-8 7" fill="none" stroke="#6b7280" stroke-width="2"/></svg>
+        </header>
+        <div id="bx-alerts" class="box-content">
+          <div class="card-body">
+            <div class="row between">
+              <div>
+                <strong>Mount Pleasant, SC</strong>
+                <div class="meta">Areas: Old Village • I’On • Carolina Park</div>
+                <div class="meta">Criteria: 4+ beds • 3+ baths • $1.2M–$2.5M • Single‑Family Homes</div>
+                <div class="meta">Frequency: Weekly</div>
+                <div class="meta">Last Sent: 12 results on 08/05/25</div>
+              </div>
+              <label class="row small"><input type="checkbox" class="toggle" checked/> Active</label>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn small">Send</button>
+              <button class="btn small" title="Edit">✎</button>
+              <button class="btn small" title="Delete">🗑</button>
+            </div>
+            <div class="divider"></div>
+            <div class="row between">
+              <div>
+                <strong>Mount Pleasant Waterfront</strong>
+                <div class="meta">Areas: Shem Creek • Hobcaw Point • The Groves</div>
+                <div class="meta">Criteria: 3+ beds • 2+ baths • $1.5M–$3M • Waterfront Properties</div>
+                <div class="meta">Frequency: Monthly</div>
+                <div class="meta">Last Sent: 5 results on 08/01/25</div>
+              </div>
+              <label class="row small"><input type="checkbox" class="toggle" /> Active</label>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn small">Send</button>
+              <button class="btn small" title="Edit">✎</button>
+              <button class="btn small" title="Delete">🗑</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Appointments -->
+      <section class="box" data-key="appointments" aria-expanded="true">
+        <header tabindex="0" role="button" aria-controls="bx-appts">
+          <button class="grip" aria-label="Drag to reorder">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M7 6h10M7 12h10M7 18h10" stroke="#6b7280" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <h3>Appointments</h3>
+          <svg class="caret" viewBox="0 0 24 24"><path d="M8 5l8 7-8 7" fill="none" stroke="#6b7280" stroke-width="2"/></svg>
+        </header>
+        <div id="bx-appts" class="box-content">
+          <div class="card-body small muted">No upcoming appointments</div>
+        </div>
+      </section>
+
+      <!-- Active Campaigns -->
+      <section class="box" data-key="campaigns" aria-expanded="true">
+        <header tabindex="0" role="button" aria-controls="bx-campaigns">
+          <button class="grip" aria-label="Drag to reorder">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M7 6h10M7 12h10M7 18h10" stroke="#6b7280" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <h3>Active Campaigns</h3>
+          <svg class="caret" viewBox="0 0 24 24"><path d="M8 5l8 7-8 7" fill="none" stroke="#6b7280" stroke-width="2"/></svg>
+        </header>
+        <div id="bx-campaigns" class="box-content">
+          <div class="card-body">
+            <div class="row between">
+              <div>George Test</div>
+              <div class="row"><button class="btn small">Pause</button><span class="badge">Active</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Market Reports -->
+      <section class="box" data-key="reports" aria-expanded="true">
+        <header tabindex="0" role="button" aria-controls="bx-reports">
+          <button class="grip" aria-label="Drag to reorder">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M7 6h10M7 12h10M7 18h10" stroke="#6b7280" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <h3>Market Reports</h3>
+          <svg class="caret" viewBox="0 0 24 24"><path d="M8 5l8 7-8 7" fill="none" stroke="#6b7280" stroke-width="2"/></svg>
+        </header>
+        <div id="bx-reports" class="box-content">
+          <div class="card-body small">
+            <div><strong>Zip — 29464, SC</strong></div>
+            <div class="meta">Frequency: Monthly</div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn small">Preview</button><button class="btn small">Send</button><button class="btn small">✎</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Present -->
+      <section class="box" data-key="present" aria-expanded="true">
+        <header tabindex="0" role="button" aria-controls="bx-present">
+          <button class="grip" aria-label="Drag to reorder">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M7 6h10M7 12h10M7 18h10" stroke="#6b7280" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <h3>Present</h3>
+          <svg class="caret" viewBox="0 0 24 24"><path d="M8 5l8 7-8 7" fill="none" stroke="#6b7280" stroke-width="2"/></svg>
+        </header>
+        <div id="bx-present" class="box-content">
+          <div class="card-body">
+            <div class="row small"><span class="muted">08/08/2025</span> <button class="btn small">View Presentation</button></div>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* Smooth collapsible + remember open/closed */
+(function(){
+  const STORE='boldtrail.boxstate.v8';
+  const boxes=[...document.querySelectorAll('.box')];
+  function save(box,open){
+    const key=box.dataset.key;if(!key)return;
+    const s=JSON.parse(localStorage.getItem(STORE)||'{}'); s[key]=!!open;
+    localStorage.setItem(STORE,JSON.stringify(s));
+  }
+  function openBox(box){
+    const p=box.querySelector('.box-content'); if(!p) return;
+    p.style.transition='height .26s ease'; p.style.height=p.scrollHeight+'px';
+    box.setAttribute('aria-expanded','true');
+    const onEnd=e=>{if(e.target!==p)return;p.style.height='auto';p.removeEventListener('transitionend',onEnd);};
+    p.addEventListener('transitionend',onEnd); save(box,true);
+  }
+  function closeBox(box){
+    const p=box.querySelector('.box-content'); if(!p) return;
+    p.style.transition='height .26s ease'; p.style.height=p.scrollHeight+'px';
+    requestAnimationFrame(()=>p.style.height='0px');
+    box.setAttribute('aria-expanded','false'); save(box,false);
+  }
+  function toggleBox(box){ box.getAttribute('aria-expanded')==='true' ? closeBox(box) : openBox(box); }
+  const saved=JSON.parse(localStorage.getItem(STORE)||'{}');
+  boxes.forEach(box=>{
+    const header=box.querySelector('header');
+    header.addEventListener('click', (e)=>{ if(e.target.closest('.grip')) return; toggleBox(box); });
+    header.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleBox(box);} });
+    const p=box.querySelector('.box-content'); p.style.transition='none';
+    const want = box.dataset.key in saved ? !!saved[box.dataset.key] : (box.getAttribute('aria-expanded')==='true');
+    if(want){ box.setAttribute('aria-expanded','true'); p.style.height='auto'; } else { box.setAttribute('aria-expanded','false'); p.style.height='0px'; }
+    requestAnimationFrame(()=>p.style.transition='');
+  });
+})();
+
+/* Auto-condense actionbar on scroll */
+(function(){
+  const bar=document.getElementById('actionbar');
+  const THRESH=120;
+  function onScroll(){ if(window.scrollY>THRESH) bar.classList.add('condensed'); else bar.classList.remove('condensed'); }
+  window.addEventListener('scroll', onScroll); onScroll();
+})();
+
+/* Right rail drag-reorder with default order */
+(function(){
+  const rail=document.getElementById('right-rail');
+  const ORDER='boldtrail.right.order.v7';
+  const DEFAULT_ORDER=['tasks','alerts','appointments','campaigns','reports','present'];
+  rail.querySelectorAll('.grip').forEach(g=>g.setAttribute('draggable','true'));
+  (function applyDefault(){
+    const raw=localStorage.getItem(ORDER);
+    if(raw) return;
+    const map=Object.fromEntries([...rail.querySelectorAll('.box')].map(b=>[b.dataset.key,b]));
+    DEFAULT_ORDER.forEach(k=>map[k] && rail.appendChild(map[k]));
+    [...rail.querySelectorAll('.box')].forEach(b=>{ if(!DEFAULT_ORDER.includes(b.dataset.key)) rail.appendChild(b); });
+    save();
+  })();
+  let dragging=null, placeholder=null;
+  rail.addEventListener('dragstart', e=>{
+    const grip=e.target.closest('.grip'); if(!grip) return e.preventDefault();
+    dragging=grip.closest('.box'); dragging.classList.add('dragging');
+    placeholder=document.createElement('div'); placeholder.className='placeholder';
+    e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain', dragging.dataset.key);
+  });
+  rail.addEventListener('dragover', e=>{
+    if(!dragging) return; e.preventDefault();
+    const after=getAfterElement(rail, e.clientY);
+    if(after==null) { rail.appendChild(placeholder); }
+    else { rail.insertBefore(placeholder, after); }
+  });
+  rail.addEventListener('drop', e=>{
+    e.preventDefault();
+    if(dragging && placeholder){
+      rail.insertBefore(dragging, placeholder);
+      placeholder.remove(); placeholder=null;
+    }
+    endDrag(); save();
+  });
+  rail.addEventListener('dragend', ()=>{
+    if(placeholder){ placeholder.remove(); placeholder=null; }
+    endDrag();
+  });
+  function endDrag(){ if(dragging){ dragging.classList.remove('dragging'); dragging=null; } }
+  function getAfterElement(container,y){
+    const els=[...container.querySelectorAll('.box:not(.dragging), .placeholder')].filter(el=>el!==placeholder);
+    let closest={offset:Number.NEGATIVE_INFINITY, element:null};
+    for(const el of els){
+      const r=el.getBoundingClientRect();
+      const offset=y - (r.top + r.height/2);
+      if(offset<0 && offset>closest.offset){ closest={offset, element:el}; }
+    }
+    return closest.element;
+  }
+  function save(){ const order=[...rail.querySelectorAll('.box')].map(b=>b.dataset.key); localStorage.setItem(ORDER, JSON.stringify(order)); }
+  (function restore(){
+    const raw=localStorage.getItem(ORDER); if(!raw) return;
+    try{ const order=JSON.parse(raw); const map=Object.fromEntries([...rail.querySelectorAll('.box')].map(b=>[b.dataset.key,b])); order.forEach(k=>map[k] && rail.appendChild(map[k])); }catch{}
+  })();
+})();
+
+/* Toast helper */
+const toast=document.getElementById('toast');
+function showToast(msg){ toast.textContent=msg; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'), 1800); }
+
+/* -------------------- Action bar: switch forms, shortcuts, faux submit + cache -------------------- */
+(function(){
+  const bar=document.getElementById('actionbar');
+  const composer=document.getElementById('composer');
+  const title=document.getElementById('composerTitle');
+  const hint=document.getElementById('composerHint');
+  const resetBtn=document.getElementById('resetComposer');
+  const closeBtn=document.getElementById('closeComposer');
+  const ACTION_KEY='boldtrail.activeAction.v7';
+  const FORM_KEY='boldtrail.formcache.v5';
+
+  const actions=[...bar.querySelectorAll('.action')];
+  const forms=[...composer.querySelectorAll('form.form')];
+
+  function setActive(kind){
+    actions.forEach(a=>a.classList.toggle('is-active', a.dataset.action===kind));
+    forms.forEach(f=>f.hidden = f.dataset.kind!==kind);
+    localStorage.setItem(ACTION_KEY, kind);
+    const titles={ai:'AI Assistant', note:'Create Note', email:'Send Email', text:'Send Text', call:'Log Call', task:'Add Task', appt:'Schedule Appointment'};
+    const hints={ai:'I',note:'N',email:'E',text:'T',call:'C',task:'A',appt:'S'};
+    title.textContent=titles[kind]||'Compose';
+    hint.textContent='Shortcut: '+(hints[kind]||'?');
+    composer.classList.remove('closed'); composer.classList.add('open');
+    // Focus the first input/textarea in the visible form
+    forms.find(f=>f.dataset.kind===kind)?.querySelector('textarea, input, select')?.focus();
+  }
+  window.__setActive = setActive; // expose for AI inline actions if needed
+
+  // Restore cache
+  (function restore(){
+    try{
+      const cache=JSON.parse(localStorage.getItem(FORM_KEY)||'{}');
+      Object.entries(cache).forEach(([id,val])=>{ const el=document.getElementById(id); if(el) el.value=val; });
+      if(cache['smsBody']) document.getElementById('smsCount').textContent=String(cache['smsBody'].length);
+    }catch{}
+    const last=localStorage.getItem(ACTION_KEY)||'ai';
+    setActive(last);
+  })();
+
+  composer.addEventListener('input', e=>{
+    const el=e.target; if(!el.id) return;
+    const cache=JSON.parse(localStorage.getItem(FORM_KEY)||'{}'); cache[el.id]=el.value; localStorage.setItem(FORM_KEY, JSON.stringify(cache));
+    if(el.id==='smsBody'){ document.getElementById('smsCount').textContent=String(el.value.length); }
+  });
+
+  actions.forEach(a=>a.addEventListener('click', ()=> setActive(a.dataset.action)));
+
+  window.addEventListener('keydown', e=>{
+    if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+    const map={i:'ai',n:'note',e:'email',t:'text',c:'call',a:'task',s:'appt'};
+    const k=e.key.toLowerCase(); if(map[k]){ e.preventDefault(); setActive(map[k]); }
+  });
+
+  closeBtn.addEventListener('click', ()=>{
+    composer.classList.add('closed'); composer.classList.remove('open');
+    actions.forEach(a=>a.classList.remove('is-active'));
+    showToast('Composer hidden. Click an action to reopen.');
+  });
+
+  resetBtn.addEventListener('click', ()=>{
+    forms.forEach(f=>f.reset());
+    localStorage.setItem(FORM_KEY, JSON.stringify({}));
+    const smsCount=document.getElementById('smsCount'); if(smsCount) smsCount.textContent='0';
+
+    // Clear AI history for this contact
+    try{
+      const AI_KEY = 'boldtrail.ai.history.v2';
+      const emailEl = document.querySelector('.kv div:nth-child(4)');
+      const contactKey = emailEl ? emailEl.textContent.trim() : 'contact';
+      const all = JSON.parse(localStorage.getItem(AI_KEY) || '{}');
+      if(all && typeof all === 'object'){ delete all[contactKey]; localStorage.setItem(AI_KEY, JSON.stringify(all)); }
+      else { localStorage.removeItem(AI_KEY); }
+    }catch{}
+
+    const thread = document.getElementById('aiThread');
+    const aiInput = document.getElementById('aiInput');
+    if(thread) thread.innerHTML = '';
+    if(aiInput) aiInput.value = '';
+    showToast('Reset complete: cleared forms and AI assistant.');
+    if(typeof window.__seedAI==='function') window.__seedAI();
+  });
+
+  // Faux submit handlers
+  forms.forEach(f=>f.addEventListener('submit', e=>{
+    e.preventDefault();
+    const kind=f.dataset.kind;
+    showToast(kind==='note'?'Note saved ✔️':kind==='email'?'Email sent ✉️':kind==='text'?'Text sent 💬':kind==='call'?'Call log saved ☎️':kind==='task'?'Task added ✅':'Appointment scheduled 📅');
+  }));
+})();
+
+/* -------------------- Immersive AI Assistant Logic -------------------- */
+(function(){
+  const KEY='boldtrail.ai.history.v2';
+  const thread=document.getElementById('aiThread');
+  const input=document.getElementById('aiInput');
+  const send=document.getElementById('aiSend');
+  const suggest=document.getElementById('aiSuggest');
+  const ctxBar=document.getElementById('aiContext');
+
+  // Identify contact (use email as unique key)
+  const emailEl = document.querySelector('.kv div:nth-child(4)');
+  const contactKey = emailEl ? emailEl.textContent.trim() : 'contact';
+
+  // Context chips
+  function gatherContext(){
+    const chips=[];
+    const name = document.querySelector('.card-body div[style*="font-weight:800"]')?.textContent?.trim();
+    const phone = document.querySelector('.kv div:nth-child(2)')?.textContent?.trim();
+    const email = document.querySelector('.kv div:nth-child(4)')?.textContent?.trim();
+    const addr  = document.querySelector('.kv div:nth-child(6)')?.textContent?.trim();
+    const crit  = document.querySelectorAll('aside .card .kv div')[1]?.textContent?.trim();
+    const viewed= document.querySelector('.stat:nth-child(1) .k')?.textContent?.trim();
+    const fav   = document.querySelector('.stat:nth-child(2) .k')?.textContent?.trim();
+    const conv  = document.querySelector('.stat:nth-child(3) .k')?.textContent?.trim();
+    if(name) chips.push({t:name}); if(email) chips.push({t:email}); if(phone) chips.push({t:phone});
+    if(addr) chips.push({t:'Address: '+addr});
+    if(crit) chips.push({t:'Criteria: '+crit});
+    if(viewed && fav) chips.push({t:`Engagement ${viewed} views, ${fav} favs`});
+    if(conv) chips.push({t:`Conversations: ${conv}`});
+    document.querySelectorAll('.chips .chip').forEach(c=> chips.push({t:c.textContent.trim()}));
+    return chips.slice(0,8);
+  }
+  function renderCtx(){
+    ctxBar.innerHTML='';
+    gatherContext().forEach(c=>{
+      const el=document.createElement('button');
+      el.className='ctx'; el.textContent=c.t;
+      el.addEventListener('click',()=>{
+        input.value = input.value ? input.value + ' ' + c.t : c.t;
+        input.focus();
+        autoGrow();
+      });
+      ctxBar.appendChild(el);
+    });
+  }
+
+  function loadHistory(){
+    try{ const all=JSON.parse(localStorage.getItem(KEY)||'{}'); return all[contactKey]||[]; }catch{ return []; }
+  }
+  function saveHistory(list){
+    try{ const all=JSON.parse(localStorage.getItem(KEY)||'{}'); all[contactKey]=list; localStorage.setItem(KEY, JSON.stringify(all)); }catch{}
+  }
+
+  function push(role, text, opts={stream:false, actions:null}){
+    const row=document.createElement('div'); row.className=`ai-msg ${role} ai-new`;
+    const bubble=document.createElement('div'); bubble.className='bubble';
+    row.appendChild(bubble);
+    thread.appendChild(row);
+    requestAnimationFrame(()=>row.classList.add('in'));
+
+    if(opts.stream && role==='bot'){
+      typeText(bubble, text, 24, ()=>{
+        if(opts.actions){ bubble.appendChild(opts.actions); }
+      });
+    }else{
+      bubble.textContent = text;
+      if(opts.actions){ bubble.appendChild(opts.actions); }
+    }
+    thread.scrollTop = thread.scrollHeight;
+  }
+
+  function typeText(el, text, cps=20, done){
+    el.textContent=''; let i=0;
+    (function tick(){
+      if(i<=text.length){ el.textContent=text.slice(0,i++); thread.scrollTop=thread.scrollHeight; setTimeout(tick, Math.max(8, 600/cps)); }
+      else if(typeof done==='function'){ done(); }
+    })();
+  }
+
+  function typing(){
+    const row=document.createElement('div'); row.className='ai-msg bot';
+    const bubble=document.createElement('div'); bubble.className='bubble';
+    const dots=document.createElement('div'); dots.className='ai-typing';
+    for(let i=0;i<3;i++){ const d=document.createElement('span'); d.className='ai-dot'; dots.appendChild(d); }
+    bubble.appendChild(dots); row.appendChild(bubble); thread.appendChild(row);
+    thread.scrollTop = thread.scrollHeight;
+    return row;
+  }
+
+  function inlineActions(){
+    const wrap=document.createElement('div'); wrap.className='inline-actions';
+    const call=document.createElement('button'); call.className='btn small'; call.textContent='Log Call';
+    const task=document.createElement('button'); task.className='btn small'; task.textContent='Schedule Follow‑Up';
+    call.addEventListener('click', ()=>{
+      showToast('Opening Call Log…'); document.querySelector('#actionbar .action[data-action="call"]').click();
+      const notes=document.getElementById('callNotes'); if(notes && !notes.value){ notes.value='Check timing (9 months) + financing.'; }
+    });
+    task.addEventListener('click', ()=>{
+      showToast('Creating Task…'); document.querySelector('#actionbar .action[data-action="task"]').click();
+      const title=document.getElementById('taskTitle'); const due=document.getElementById('taskDue');
+      if(title && !title.value) title.value='Follow up with George (quick check‑in)';
+      if(due && !due.value){ const d=new Date(); d.setDate(d.getDate()+1); const yyyy=d.getFullYear(); const mm=String(d.getMonth()+1).padStart(2,'0'); const dd=String(d.getDate()).padStart(2,'0'); due.value=`${yyyy}-${mm}-${dd}`; }
+    });
+    wrap.appendChild(call); wrap.appendChild(task);
+    return wrap;
+  }
+
+  function seedIfEmpty(){
+    const hist=loadHistory();
+    if(hist.length===0){
+      const welcome = "Here’s a quick read on George: potential buyer (and possible seller) focused on Mount Pleasant in the $1.2M–$2.5M range. 46 views, 6 favorites, 11 conversations. Last in-person: Aug 11, 2025. Want a summary with next steps?";
+      hist.push({role:'bot', text:welcome});
+      saveHistory(hist);
+    }
+    render();
+  }
+
+  function render(){
+    thread.innerHTML='';
+    const hist=loadHistory();
+    hist.forEach((m, i)=>{
+      const isLast=i===hist.length-1 && m.role==='bot';
+      let actions=null;
+      if(isLast){ actions=inlineActions(); }
+      push(m.role, m.text, {stream:isLast, actions});
+    });
+  }
+
+  function answerFor(q){
+    const lc=q.toLowerCase();
+    if(lc.includes('summarize')){
+      return "Summary: George is browsing 4+ bed SFHs in Mount Pleasant ($1.2M–$2.5M), average viewed price ~$1.36M. He’s active on alerts (46 views, 6 favs) and met in person Aug 11. Next best actions: (1) confirm loan pre‑approval, (2) tighten alert to Old Village / I’On, (3) propose a 15‑min check‑in this week.";
+    }
+    if(lc.includes('email')){
+      return "Draft email:\n\nSubject: Quick check‑in on Mount Pleasant inventory\n\nHi George,\n\nHope you’re well. A few new homes in Old Village and I’On match your criteria this week. Would it be helpful if I sent a tighter weekly alert and a quick list of standouts?\n\nAlso, if timing shifts sooner than 9 months, I can set up a short call to align on financing and must‑haves.\n\nBest,\nSuzie";
+    }
+    if(lc.includes('call script') || lc.includes('call') || lc.includes('script')){
+      return "Call script (2–3 min):\n• Opener: “Quick check‑in on Mount Pleasant—still feeling good about $1.2M–$2.5M and 4+ beds?”\n• Timing: “You’d mentioned ~9 months. If the right one hits sooner, do you want immediate pings?”\n• Financing: “Are you comfortable with pre‑approval steps? I can sync you with a lender.”\n• CTA: “Want me to tighten alerts to Old Village / I’On and send 3 top picks today?”";
+    }
+    return "Got it. I’ll use recent activity, alerts, and tasks to help. Options: summarize activity, draft an email, or make a quick call script. Which should I do?";
+  }
+
+  function submit(text){
+    const q=text.trim(); if(!q) return;
+    const hist=loadHistory();
+    hist.push({role:'user', text:q});
+    saveHistory(hist);
+    render();
+
+    const typingRow=typing();
+    setTimeout(()=>{
+      typingRow.remove();
+      const a=answerFor(q);
+      const h=loadHistory(); h.push({role:'bot', text:a}); saveHistory(h); render();
+    }, 450);
+  }
+
+  // Input handling
+  function autoGrow(){
+    input.style.height='auto';
+    input.style.height=Math.min(input.scrollHeight, 140)+'px';
+  }
+  input.addEventListener('input', autoGrow);
+  input.addEventListener('keydown', e=>{
+    if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); submit(input.value); input.value=''; autoGrow(); }
+  });
+  document.getElementById('aiSend').addEventListener('click', ()=>{ submit(input.value); input.value=''; autoGrow(); });
+  suggest.addEventListener('click', e=>{
+    const btn=e.target.closest('[data-suggest]'); if(!btn) return;
+    input.value=btn.dataset.suggest; input.focus(); autoGrow();
+  });
+
+  // Seed context + history
+  window.__seedAI = seedIfEmpty;
+  renderCtx();
+  seedIfEmpty();
+})();
+</script>
+</body>
+</html>
