@@ -147,6 +147,31 @@
   /* Toast */
   .toast{position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#111827; color:#fff; padding:10px 14px; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.2); z-index:60; opacity:0; pointer-events:none; transition:opacity .2s ease}
   .toast.show{opacity:1}
+
+  /* ===== Accessibility & UX Enhancements ===== */
+  .btn:focus-visible,.action:focus-visible,.search input:focus-visible{outline:0;box-shadow:var(--ring)}
+  .bubble{position:relative;padding-right:36px}
+  .copy-btn{position:absolute;top:8px;right:8px;border:1px solid var(--border);background:#f8fafc;color:var(--muted);border-radius:8px;font-size:11px;padding:2px 6px;cursor:pointer}
+  .copy-btn:hover{background:#eef2ff}
+  @media (max-width:600px){
+    .ai-suggest{overflow-x:auto;white-space:nowrap;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+    .ai-suggest .btn.small{display:inline-flex}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0b1020; --surface:#111827; --border:#283145; --text:#e5e7eb; --muted:#9aa0a6; --primary:#7aa2ff; --shadow:0 6px 18px rgba(0,0,0,.35); --ring:0 0 0 3px rgba(122,162,255,.35); }
+    .top{background:linear-gradient(180deg,#0f172a 0,#111827 100%)}
+    .search{background:var(--surface)}
+    .card,.box,.stat,.action{background:var(--surface)}
+    .bubble{background:#121826;border-color:#1f2937}
+    .ai-msg.bot .bubble{background:#0f172a}
+    .ai-msg.user .bubble{background:#1f2448;border-color:#28345a}
+    .ai-inputbar textarea{background:#0f172a;border-color:#283145}
+    .toast{background:#0b0f1a}
+    .copy-btn{background:#0f172a;color:#c7d2fe;border-color:#283145}
+  }
 </style>
 </head>
 <body>
@@ -533,7 +558,7 @@
     const p=box.querySelector('.box-content'); if(!p) return;
     p.style.transition='height .26s ease'; p.style.height=p.scrollHeight+'px';
     box.setAttribute('aria-expanded','true');
-    const onEnd=e=>{if(e.target!==p)return;p.style.height='auto';p.removeEventListener('transitionend',onEnd);};
+    const onEnd=e=>{if(e.target!==p)return;p.style.height='auto';p.removeEventListener('transitionend',onEnd)};
     p.addEventListener('transitionend',onEnd); save(box,true);
   }
   function closeBox(box){
@@ -623,6 +648,8 @@
 /* Toast helper */
 const toast=document.getElementById('toast');
 function showToast(msg){ toast.textContent=msg; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'), 1800); }
+// Enable click-to-dismiss for toast
+toast.addEventListener('click', ()=> toast.classList.remove('show'));
 
 /* -------------------- Action bar: switch forms, shortcuts, faux submit + cache -------------------- */
 (function(){
@@ -637,6 +664,7 @@ function showToast(msg){ toast.textContent=msg; toast.classList.add('show'); set
 
   const actions=[...bar.querySelectorAll('.action')];
   const forms=[...composer.querySelectorAll('form.form')];
+  const searchInput=document.querySelector('.search input');
 
   function setActive(kind){
     actions.forEach(a=>a.classList.toggle('is-active', a.dataset.action===kind));
@@ -673,8 +701,17 @@ function showToast(msg){ toast.textContent=msg; toast.classList.add('show'); set
 
   window.addEventListener('keydown', e=>{
     if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+    if(e.key==='/' && !e.ctrlKey && !e.metaKey){ e.preventDefault(); searchInput?.focus(); return; }
     const map={i:'ai',n:'note',e:'email',t:'text',c:'call',a:'task',s:'appt'};
     const k=e.key.toLowerCase(); if(map[k]){ e.preventDefault(); setActive(map[k]); }
+  });
+
+  // Arrow key navigation across action buttons
+  bar.addEventListener('keydown', e=>{
+    const target=e.target.closest('.action'); if(!target) return;
+    const idx=actions.indexOf(target);
+    if(e.key==='ArrowRight'){ e.preventDefault(); const next=actions[(idx+1)%actions.length]; next?.focus(); }
+    else if(e.key==='ArrowLeft'){ e.preventDefault(); const prev=actions[(idx-1+actions.length)%actions.length]; prev?.focus(); }
   });
 
   closeBtn.addEventListener('click', ()=>{
@@ -722,6 +759,7 @@ function showToast(msg){ toast.textContent=msg; toast.classList.add('show'); set
   const send=document.getElementById('aiSend');
   const suggest=document.getElementById('aiSuggest');
   const ctxBar=document.getElementById('aiContext');
+  let isBusy=false;
 
   // Identify contact (use email as unique key)
   const emailEl = document.querySelector('.kv div:nth-child(4)');
@@ -767,6 +805,24 @@ function showToast(msg){ toast.textContent=msg; toast.classList.add('show'); set
     try{ const all=JSON.parse(localStorage.getItem(KEY)||'{}'); all[contactKey]=list; localStorage.setItem(KEY, JSON.stringify(all)); }catch{}
   }
 
+  function addCopyButton(bubble, copyText){
+    const btn=document.createElement('button');
+    btn.className='copy-btn';
+    btn.type='button';
+    btn.setAttribute('aria-label','Copy message');
+    btn.textContent='Copy';
+    btn.addEventListener('click',()=>{
+      const text = copyText || bubble.dataset.copy || bubble.textContent || '';
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(()=>showToast('Copied to clipboard'));
+      }else{
+        const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select();
+        try{ document.execCommand('copy'); showToast('Copied to clipboard'); } finally{ document.body.removeChild(ta); }
+      }
+    });
+    bubble.appendChild(btn);
+  }
+
   function push(role, text, opts={stream:false, actions:null}){
     const row=document.createElement('div'); row.className=`ai-msg ${role} ai-new`;
     const bubble=document.createElement('div'); bubble.className='bubble';
@@ -774,13 +830,16 @@ function showToast(msg){ toast.textContent=msg; toast.classList.add('show'); set
     thread.appendChild(row);
     requestAnimationFrame(()=>row.classList.add('in'));
 
+    bubble.dataset.copy = text;
     if(opts.stream && role==='bot'){
       typeText(bubble, text, 24, ()=>{
         if(opts.actions){ bubble.appendChild(opts.actions); }
+        if(role==='bot'){ addCopyButton(bubble, text); }
       });
     }else{
       bubble.textContent = text;
       if(opts.actions){ bubble.appendChild(opts.actions); }
+      if(role==='bot'){ addCopyButton(bubble, text); }
     }
     thread.scrollTop = thread.scrollHeight;
   }
@@ -857,7 +916,8 @@ function showToast(msg){ toast.textContent=msg; toast.classList.add('show'); set
   }
 
   function submit(text){
-    const q=text.trim(); if(!q) return;
+    const q=text.trim(); if(!q || isBusy) return;
+    isBusy=true; send.disabled=true;
     const hist=loadHistory();
     hist.push({role:'user', text:q});
     saveHistory(hist);
@@ -868,6 +928,7 @@ function showToast(msg){ toast.textContent=msg; toast.classList.add('show'); set
       typingRow.remove();
       const a=answerFor(q);
       const h=loadHistory(); h.push({role:'bot', text:a}); saveHistory(h); render();
+      isBusy=false; send.disabled=false;
     }, 450);
   }
 
@@ -878,9 +939,10 @@ function showToast(msg){ toast.textContent=msg; toast.classList.add('show'); set
   }
   input.addEventListener('input', autoGrow);
   input.addEventListener('keydown', e=>{
+    if(send.disabled) return;
     if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); submit(input.value); input.value=''; autoGrow(); }
   });
-  document.getElementById('aiSend').addEventListener('click', ()=>{ submit(input.value); input.value=''; autoGrow(); });
+  document.getElementById('aiSend').addEventListener('click', ()=>{ if(send.disabled) return; submit(input.value); input.value=''; autoGrow(); });
   suggest.addEventListener('click', e=>{
     const btn=e.target.closest('[data-suggest]'); if(!btn) return;
     input.value=btn.dataset.suggest; input.focus(); autoGrow();
